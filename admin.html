@@ -18,62 +18,52 @@
 </head>
 <body>
 
-    <!-- نموذج تسجيل الدخول الخاص بالسوبر أدمن -->
+    <!-- واجهة الدخول -->
     <div id="login-box" class="container">
         <h2>تسجيل دخول السوبر أدمن 🔐</h2>
-        <input type="email" id="email" placeholder="البريد الإلكتروني الخاص بك">
+        <input type="email" id="email" placeholder="البريد الإلكتروني">
         <input type="password" id="password" placeholder="كلمة المرور">
         <button id="login-btn">دخول</button>
     </div>
 
-    <!-- لوحة التحكم المخفية (تظهر بعد تسجيل الدخول الناجح فقط) -->
+    <!-- لوحة التحكم -->
     <div id="admin-box" class="container hidden">
         <h2>مرحباً محمد! لوحة التحكم الشاملة 🛠️</h2>
-        <p>من هنا يمكنك إدارة الموقع وإضافة صور جديدة</p>
-        
+        <p>الرفع الآن مجاني 100% عبر قاعدة البيانات</p>
         <hr>
-        
-        <h3>إضافة صورة جديدة للموقع</h3>
+        <h3>إضافة صورة جديدة</h3>
         <input type="file" id="image-file" accept="image/*">
         <button id="upload-btn">رفع الصورة ونشرها فوراً</button>
-
-        <button id="logout-btn" class="button logout-btn">تسجيل الخروج</button>
+        <button id="logout-btn" class="logout-btn">تسجيل الخروج</button>
     </div>
 
-    <!-- ربط خدمات Firebase السحابية -->
     <script type="module">
         import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
         import { getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-auth.js";
-        import { getStorage, ref, uploadBytes, getDownloadURL } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-storage.js";
         import { getFirestore, collection, addDoc } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
 
-        // ******************************************
-        // استبدل الجزء بالأسفل بكود firebaseConfig الخاص بك بالكامل
+        // ⚠️ ضع كود الـ firebaseConfig الحقيقي الخاص بك هنا كاملاً
         const firebaseConfig = {
-            apiKey: "AIzaSyD6FIbXjA_lJlLBiCydJEGm0BOKXPyd01E",
+  apiKey: "AIzaSyD6FibXjA_lJlBiCydJEGm0BOKXPyd01E",
   authDomain: "wadi-elzohour-app.firebaseapp.com",
   projectId: "wadi-elzohour-app",
   storageBucket: "wadi-elzohour-app.firebasestorage.app",
   messagingSenderId: "397499400196",
   appId: "1:397499400196:web:e51893def3e84eecf87551",
   measurementId: "G-RLJYYMBPFS"
-        };
-        // ******************************************
+};
 
-        // بدء تشغيل التطبيق
         const app = initializeApp(firebaseConfig);
         const auth = getAuth(app);
-        const storage = getStorage(app);
         const db = getFirestore(app);
 
-        // عناصر الواجهة
         const loginBox = document.getElementById('login-box');
         const adminBox = document.getElementById('admin-box');
         const loginBtn = document.getElementById('login-btn');
         const logoutBtn = document.getElementById('logout-btn');
         const uploadBtn = document.getElementById('upload-btn');
 
-        // مراقبة حالة تسجيل الدخول (حماية الصفحة)
+        // مراقبة الدخول
         onAuthStateChanged(auth, (user) => {
             if (user) {
                 loginBox.classList.add('hidden');
@@ -84,43 +74,48 @@
             }
         });
 
-        // أمر تسجيل الدخول
+        // تسجيل الدخول
         loginBtn.addEventListener('click', () => {
             const email = document.getElementById('email').value;
             const password = document.getElementById('password').value;
             signInWithEmailAndPassword(auth, email, password)
-                .catch(error => alert("خطأ في بيانات الدخول! تأكد أنك السوبر أدمن."));
+                .catch(error => alert("خطأ في الدخول: " + error.message));
         });
 
-        // أمر تسجيل الخروج
+        // خروج
         logoutBtn.addEventListener('click', () => {
             signOut(auth);
         });
 
-        // أمر رفع الصور إلى السيرفر وقاعدة البيانات
+        // الرفع المجاني السليم
         uploadBtn.addEventListener('click', () => {
             const file = document.getElementById('image-file').files[0];
             if (!file) return alert("الرجاء اختيار صورة أولاً!");
 
-            uploadBtn.innerText = "جاري الرفع...";
-            const storageRef = ref(storage, 'images/' + file.name);
+            // للتأكد من أن الحجم مناسب للمساحة المجانية
+            if (file.size > 1024 * 1024) { 
+                return alert("حجم الصورة كبير! اختر صورة أخرى حجمها أقل من 1 ميجابايت.");
+            }
 
-            uploadBytes(storageRef, file).then((snapshot) => {
-                getDownloadURL(snapshot.ref).then((downloadURL) => {
-                    // حفظ رابط الصورة في قاعدة البيانات Firestore ليظهر في الموقع الأساسي
-                    addDoc(collection(db, "site_images"), {
-                        url: downloadURL,
-                        createdAt: new Date()
-                    }).then(() => {
-                        alert("تم رفع الصورة بنجاح وتحديث الموقع!");
-                        uploadBtn.innerText = "رفع الصورة ونشرها فوراً";
-                        document.getElementById('image-file').value = "";
-                    });
+            uploadBtn.innerText = "جاري الرفع الفعلي...";
+
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                const base64Image = e.target.result;
+
+                addDoc(collection(db, "site_images"), {
+                    url: base64Image,
+                    createdAt: new Date()
+                }).then(() => {
+                    alert("تم الرفع بنجاح تام وتحديث الموقع! 🎉");
+                    uploadBtn.innerText = "رفع الصورة ونشرها فوراً";
+                    document.getElementById('image-file').value = "";
+                }).catch(error => {
+                    alert("فشل الرفع! تأكد من حفظ القواعد: " + error.message);
+                    uploadBtn.innerText = "رفع الصورة ونشرها فوراً";
                 });
-            }).catch(error => {
-                alert("فشل الرفع، تأكد من إعدادات القواعد في Firebase Storage");
-                uploadBtn.innerText = "رفع الصورة ونشرها فوراً";
-            });
+            };
+            reader.readAsDataURL(file);
         });
     </script>
 </body>
