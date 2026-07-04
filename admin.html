@@ -3,120 +3,79 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>لوحة تحكم السوبر أدمن - وادي الزهور</title>
+    <title>لوحة التحكم - وادي الزهور</title>
     <style>
-        body { font-family: Arial, sans-serif; background-color: #f4f7f6; margin: 0; padding: 20px; text-align: center; }
-        .container { max-width: 500px; background: white; padding: 30px; margin: 50px auto; border-radius: 8px; box-shadow: 0 4px 15px rgba(0,0,0,0.1); }
-        h2 { color: #333; }
-        input[type="email"], input[type="password"], input[type="file"] { width: 100%; padding: 10px; margin: 10px 0; border: 1px solid #ccc; border-radius: 4px; box-sizing: border-box; }
-        button { background-color: #27ae60; color: white; padding: 12px 20px; border: none; border-radius: 4px; cursor: pointer; width: 100%; font-size: 16px; }
-        button:hover { background-color: #219653; }
-        .hidden { display: none; }
-        .logout-btn { background-color: #c0392b; margin-top: 20px; }
-        .logout-btn:hover { background-color: #962d22; }
+        body { font-family: Arial, sans-serif; background: #f4f7f6; text-align: center; padding: 20px; }
+        .box { max-width: 400px; background: white; padding: 20px; margin: 20px auto; border-radius: 8px; box-shadow: 0 4px 10px rgba(0,0,0,0.1); }
+        input, button { width: 90%; padding: 10px; margin: 10px 0; font-size: 16px; }
+        button { background: #27ae60; color: white; border: none; cursor: pointer; }
     </style>
 </head>
 <body>
 
-    <!-- واجهة الدخول -->
-    <div id="login-box" class="container">
-        <h2>تسجيل دخول السوبر أدمن 🔐</h2>
-        <input type="email" id="email" placeholder="البريد الإلكتروني">
+    <!-- قسم الدخول -->
+    <div class="box" id="loginBox">
+        <h2>تسجيل الدخول 🔐</h2>
+        <input type="email" id="email" placeholder="الإيميل">
         <input type="password" id="password" placeholder="كلمة المرور">
-        <button id="login-btn">دخول</button>
+        <button id="loginBtn">دخول السوبر أدمن</button>
     </div>
 
-    <!-- لوحة التحكم -->
-    <div id="admin-box" class="container hidden">
-        <h2>مرحباً محمد! لوحة التحكم الشاملة 🛠️</h2>
-        <p>الرفع الآن مجاني 100% عبر قاعدة البيانات</p>
-        <hr>
-        <h3>إضافة صورة جديدة</h3>
-        <input type="file" id="image-file" accept="image/*">
-        <button id="upload-btn">رفع الصورة ونشرها فوراً</button>
-        <button id="logout-btn" class="logout-btn">تسجيل الخروج</button>
+    <!-- قسم رفع الصور (يظهر بعد الدخول) -->
+    <div class="box" id="adminBox" style="display: none;">
+        <h2>إضافة صورة للموقع 🖼️</h2>
+        <input type="file" id="imageFile">
+        <button id="uploadBtn">رفع الصورة مجاناً</button>
     </div>
 
     <script type="module">
         import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
-        import { getAuth, signInWithEmailAndPassword, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-auth.js";
+        import { getAuth, signInWithEmailAndPassword } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-auth.js";
         import { getFirestore, collection, addDoc } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-firestore.js";
 
-        // ⚠️ ضع كود الـ firebaseConfig الحقيقي الخاص بك هنا كاملاً
+        // ⚠️ ضع مفاتيح مشروعك الحقيقية هنا بدلاً من هذه الكلمات
         const firebaseConfig = {
-  apiKey: "AIzaSyD6FibXjA_lJlBiCydJEGm0BOKXPyd01E",
-  authDomain: "wadi-elzohour-app.firebaseapp.com",
-  projectId: "wadi-elzohour-app",
-  storageBucket: "wadi-elzohour-app.firebasestorage.app",
-  messagingSenderId: "397499400196",
-  appId: "1:397499400196:web:e51893def3e84eecf87551",
-  measurementId: "G-RLJYYMBPFS"
-};
+            apiKey: "AIzaSyD6FIbXjA_lJlLBiCydJEGm0BOKXPyd01E",
+            authDomain: "wadi-elzohour-app.firebaseapp.com",
+            projectId: "wadi-elzohour-app",
+            storageBucket: "wadi-elzohour-app.firebasestorage.app",
+            messagingSenderId: "397499400196",
+            appId: "1:397499400196:web:e51893def3e84eecf87551"
+        };
 
         const app = initializeApp(firebaseConfig);
         const auth = getAuth(app);
         const db = getFirestore(app);
 
-        const loginBox = document.getElementById('login-box');
-        const adminBox = document.getElementById('admin-box');
-        const loginBtn = document.getElementById('login-btn');
-        const logoutBtn = document.getElementById('logout-btn');
-        const uploadBtn = document.getElementById('upload-btn');
+        // تفعيل زر الدخول
+        document.getElementById('loginBtn').onclick = () => {
+            const e = document.getElementById('email').value;
+            const p = document.getElementById('password').value;
+            signInWithEmailAndPassword(auth, e, p)
+                .then(() => {
+                    document.getElementById('loginBox').style.display = 'none';
+                    document.getElementById('adminBox').style.display = 'block';
+                })
+                .catch(err => alert("خطأ في الدخول: تأكد من الإيميل والباسورد"));
+        };
 
-        // مراقبة الدخول
-        onAuthStateChanged(auth, (user) => {
-            if (user) {
-                loginBox.classList.add('hidden');
-                adminBox.classList.remove('hidden');
-            } else {
-                loginBox.classList.remove('hidden');
-                adminBox.classList.add('hidden');
-            }
-        });
-
-        // تسجيل الدخول
-        loginBtn.addEventListener('click', () => {
-            const email = document.getElementById('email').value;
-            const password = document.getElementById('password').value;
-            signInWithEmailAndPassword(auth, email, password)
-                .catch(error => alert("خطأ في الدخول: " + error.message));
-        });
-
-        // خروج
-        logoutBtn.addEventListener('click', () => {
-            signOut(auth);
-        });
-
-        // الرفع المجاني السليم
-        uploadBtn.addEventListener('click', () => {
-            const file = document.getElementById('image-file').files[0];
+        // تفعيل زر الرفع (إلى Firestore مجاناً)
+        document.getElementById('uploadBtn').onclick = () => {
+            const file = document.getElementById('imageFile').files[0];
             if (!file) return alert("الرجاء اختيار صورة أولاً!");
 
-            // للتأكد من أن الحجم مناسب للمساحة المجانية
-            if (file.size > 1024 * 1024) { 
-                return alert("حجم الصورة كبير! اختر صورة أخرى حجمها أقل من 1 ميجابايت.");
-            }
-
-            uploadBtn.innerText = "جاري الرفع الفعلي...";
-
             const reader = new FileReader();
-            reader.onload = function(e) {
-                const base64Image = e.target.result;
-
-                addDoc(collection(db, "site_images"), {
-                    url: base64Image,
-                    createdAt: new Date()
-                }).then(() => {
-                    alert("تم الرفع بنجاح تام وتحديث الموقع! 🎉");
-                    uploadBtn.innerText = "رفع الصورة ونشرها فوراً";
-                    document.getElementById('image-file').value = "";
-                }).catch(error => {
-                    alert("فشل الرفع! تأكد من حفظ القواعد: " + error.message);
-                    uploadBtn.innerText = "رفع الصورة ونشرها فوراً";
-                });
+            reader.onload = (e) => {
+                addDoc(collection(db, "site_images"), { url: e.target.result })
+                    .then(() => {
+                        alert("✅ تم الرفع بنجاح!");
+                        document.getElementById('imageFile').value = ""; // تفريغ الخانة
+                    })
+                    .catch(err => alert("❌ حدث خطأ: " + err.message));
             };
             reader.readAsDataURL(file);
-        });
+        };
     </script>
 </body>
 </html>
+           
